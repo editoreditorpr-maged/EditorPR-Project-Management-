@@ -444,14 +444,12 @@ body::after{right:1%;animation-delay:-3s}
 <footer class="copyright">© 2026 Editor PR &amp; Communications · Information Technology Department. All rights reserved.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js"></script>
-<script src="fb-common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="sb-config.js"></script>
+<script src="sb-common.js"></script>
 <script>
 (function(){
-  /* Sign-in runs through Firebase Authentication; Firestore security rules decide who can read and write. */
+  /* Sign-in runs through Supabase Auth; row-level security and the pb_* database functions decide who can read and write (see sb-common.js). */
   var AUTH_USER = 'projectboard';
   var PB = window.PB;
   var USERNAME_RE = /^[A-Za-z0-9_.-]{3,32}$/;
@@ -1227,7 +1225,7 @@ body::after{right:1%;animation-delay:-3s}
     if (np !== cf) { pwErr.textContent = 'The passwords do not match.'; return; }
     var user = pwUser;
     sha(np).then(function(h){
-      return firebase.auth().currentUser.updatePassword(h).then(function(){
+      return PB.updatePassword(h).then(function(){
         return user === AUTH_USER ? null : dbRef.doc('accounts/' + user).update({mustChange: false});
       }).then(function(){
         pwUser = '';
@@ -1261,13 +1259,13 @@ body::after{right:1%;animation-delay:-3s}
       });
     }).catch(trouble).then(function(){ gateSubmit.disabled = false; });
   });
-  /* After Firebase sign-in: locked accounts are signed out, a temporary password must be replaced. */
+  /* After sign-in: locked accounts are signed out, a temporary password must be replaced. */
   function checkAccount(user){
     if (user === AUTH_USER) { finish(user); return Promise.resolve(); }
     return dbRef.doc('accounts/' + user).get().then(function(snap){
       var d = snap.exists ? snap.data() : null;
-      if (!d) { gateErr.textContent = 'Wrong username or password.'; return firebase.auth().signOut(); }
-      if (d.locked && user.toLowerCase() !== ADMIN_USER) { gateErr.textContent = 'This account is locked. Ask the admin.'; return firebase.auth().signOut(); }
+      if (!d) { gateErr.textContent = 'Wrong username or password.'; return PB.signOut(); }
+      if (d.locked && user.toLowerCase() !== ADMIN_USER) { gateErr.textContent = 'This account is locked. Ask the admin.'; return PB.signOut(); }
       if (d.mustChange) showPwChange(user);
       else finish(user);
     });
@@ -1957,11 +1955,10 @@ body::after{right:1%;animation-delay:-3s}
     if (np.length < 6) { msgEl.textContent = 'Password needs at least 6 characters.'; return; }
     if (np !== cf) { msgEl.textContent = 'The new passwords do not match.'; return; }
     Promise.all([sha(cur), sha(np)]).then(function(hs){
-      var fu = firebase.auth().currentUser;
-      var cred = firebase.auth.EmailAuthProvider.credential(fu.email, hs[0]);
-      return fu.reauthenticateWithCredential(cred).then(function(){
-        return fu.updatePassword(hs[1]);
-      }, function(){ msgEl.textContent = 'Current password is wrong.'; return 'stop'; }).then(function(r){
+      return PB.changePassword(hs[0], hs[1]).then(null, function(err){
+        if (err && err.code === 'wrong-password') { msgEl.textContent = 'Current password is wrong.'; return 'stop'; }
+        throw err;
+      }).then(function(r){
         if (r === 'stop') return;
         msgEl.textContent = 'Password changed.';
         ownForm.reset();
@@ -2104,7 +2101,7 @@ body::after{right:1%;animation-delay:-3s}
   document.getElementById('logout').addEventListener('click', function(){
     try { sessionStorage.removeItem('pm-auth'); } catch (e) {}
     unsubscribeAll();
-    firebase.auth().signOut().catch(function(){});
+    PB.signOut();
     appEl.hidden = true;
     tasks = [];
     currentUser = '';
@@ -2125,7 +2122,7 @@ body::after{right:1%;animation-delay:-3s}
   });
   gateForm.hidden = false;
   if (!PB || !PB.ready) {
-    gateErr.textContent = PB && PB.error ? PB.error : 'The board is not configured yet (firebase-config.js).';
+    gateErr.textContent = PB && PB.error ? PB.error : 'The board is not configured yet (sb-config.js).';
   } else {
     dbRef = PB.db;
     assetsNs = PB.files;
