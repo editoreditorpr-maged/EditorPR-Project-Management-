@@ -40,11 +40,11 @@ Users sign in with a username. `pb_login_email` maps it to a synthetic email for
 
 ### Roles
 
-- Grand admin: `maged`, hardcoded. The only one who can lock or delete users and change roles, departments and leave quotas.
+- Grand admin: `maged`, hardcoded. The only one who can create, lock or delete users, reset passwords, and change roles, departments and leave quotas. The database enforces this: `accounts`, `uids` and `logins` are writable by the grand admin only, except that users clear their own `mustChange` flag.
 - Sub admins: `amr` (hardcoded) or an account with `admin: true`.
 - `supervisor`, `hr` and `ahr` (assistant HR, view only) flags on the account. Supervisors are scoped by shared `departments`.
 
-The hardcoded names exist in several places that must change together: `ADMIN_USER` and `SUB_ADMIN_NAMES` in `index.html`, the username field in `setup.html`, and the SQL functions (`is_grand`, `is_admin`, `pb_write`, `pb_create_login`, `pb_setup`, and the recovery functions).
+The hardcoded names exist in several places that must change together: `ADMIN_USER` and `SUB_ADMIN_NAMES` in `index.html`, the username field in `setup.html`, and the SQL functions (`is_grand`, `is_admin`, `pb_write`, `pb_setup`, and the recovery functions).
 
 Role checks in `index.html` (`canDelete`, `canReviewLeave`, `canSeeLeave`, `deptVisible`) only control the interface; what the database allows is decided by `may_write`. Leave requests are enforced in both places: `pb_private.may_write_leave` mirrors `canReviewLeave`, `canArchiveLeave` and the submit form, including the exact fields each step may change, so a new leave field or step needs a migration as well as a page change. Task permissions are enforced in the page only. A rule that must really hold belongs in a migration.
 

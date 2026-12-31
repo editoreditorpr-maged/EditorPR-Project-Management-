@@ -899,7 +899,7 @@ body::after{right:1%;animation-delay:-3s}
   }
   /* Admin: this user sees every task and can delete any task. */
   var ADMIN_USER = 'maged';
-  /* Grand admin (maged): everything. Sub admins (amr, or anyone Maged promotes): see all tasks, delete any task, create users and reset passwords. Only the grand admin locks, deletes users or changes admin roles. */
+  /* Grand admin (maged): everything. Sub admins (amr, or anyone Maged promotes): see all tasks, delete any task. Only the grand admin creates, locks or deletes users, resets passwords or changes roles; the database enforces this. */
   var SUB_ADMIN_NAMES = ['amr'];
   function isGrand(){ return String(currentUser || '').toLowerCase() === ADMIN_USER; }
   /* Departments: comma-separated text, trimmed and de-duplicated. */
